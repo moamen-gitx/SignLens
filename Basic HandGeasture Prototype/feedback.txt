@@ -1,0 +1,21 @@
+Name: Moamenn 	 Experience: Goood 	 Date: 2026-11-26 	 Time: 05:40 AM 
+Name: Moamen2 	 Experience: Good2 	 Date: 2026-11-26 	 Time: 05:42 AM 
+
+
+
+Name: Moamen 	 Experience: GOOD 	 Date: 2026-11-26 	 Time: 06:05 AM 
+Results: Type: <class 'numpy.ndarray'> 	 Shape: (480, 640, 3) 
+
+
+Name: Moamento 	 Experience: GOODGOOD 	 Date: 2026-11-26 	 Time: 06:29 AM 
+Camera Status: Working 	 Shape: (480, 640, 3) 
+
+
+Name: Mome 	 Experience: mmbmd 	 Date: 2026-11-26 	 Time: 06:35 AM 
+Camera Status: Working 	 Shape: (480, 640, 3) 
+
+
+Name: mmhm 	 Experience: gg 	 Date: 2026-11-26 	 Time: 06:37 AM 
+Camera Status: Working 	 Shape: (480, 640, 3) 
+
+
