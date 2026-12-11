@@ -38,4 +38,3 @@ else:
 
 release_camera(cam)
 cv.destroyAllWindows()
-

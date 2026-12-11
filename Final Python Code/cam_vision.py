@@ -1,7 +1,6 @@
 #Camera vision-related functions
 import cv2 as cv
 import numpy as np
-import time 
 
 try:
     cv.utils.logging.setLogLevel(cv.utils.logging.LOG_LEVEL_ERROR) #IDK what this does but it removes the error code printed by cv2 so the program is user-friendly
@@ -18,7 +17,7 @@ def open_camera(cam_index): #uses the camera index to open the camera
         ret, test_frame = cam.read()
         if ret and test_frame is not None:
             return cam
-        time.sleep(0.1) #waits 0.1 seconds before trying again
+        
 
     cam.release()
     return False
