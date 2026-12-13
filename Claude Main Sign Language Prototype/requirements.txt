@@ -1,4 +1,0 @@
-# MediaPipe already installs OpenCV (opencv-contrib-python) and NumPy for you.
-# Do NOT also install "opencv-python" - two OpenCV packages can conflict.
-mediapipe>=0.10.30
-requests
