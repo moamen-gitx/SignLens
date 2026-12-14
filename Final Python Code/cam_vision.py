@@ -1,11 +1,11 @@
 #Camera vision-related functions
 import cv2 as cv
 import numpy as np
+import os
 
 os.environ["GLOG_minloglevel"] = "3" #hides MediaPipe's C++ log text (idk how)
 
 import mediapipe as mp
-import os
 
 
 

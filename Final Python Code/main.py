@@ -14,14 +14,12 @@ cam_index = 0  #my laptop default camera index
 cam = cam_vis.open_camera(cam_index)
 
 hand_landmarker_path = "hand_landmarker.task"
-FLIP_BEFOR_DETECT = False
+FLIP_THE_FRAME_FOR_DISPLAY = True
 
 frame_num = 0
 
 
 file_exists, download_link = cam_vis.check_landmarker_file(hand_landmarker_path)
-if not file_exists:
-    print(f"SignLens Hand Landmarker File Was Not Found \n \nYou Can Download It From That Link: {download_link}")
 
 hand_landmarker = cam_vis.create_hand_landmarker(hand_landmarker_path)
 
@@ -32,17 +30,18 @@ if cam is False:
     print(f"SignLens Camera Could Not Be Opened \n \nPlease Check Your Camera Index: {cam_index} \n \nOr Check If Your Camera Is Being Used By Another Application")
 
 elif hand_landmarker is False:
-    print(f"SignLens Hand Landmarker File Could Not Be Found \n \nPlease Check If The File Exists In The Current Directory: {hand_landmarker_path} \n \nOr Check If The File Is Corrupted")
-    
+    if not file_exists:
+        print(f"SignLens Hand Landmarker File Was Not Found \n \nYou Can Download It From That Link: {download_link} \n \nThen Put It In The Current Directory: {hand_landmarker_path}")
+    else:
+        print(f"SignLens Hand Landmarker Could Not Be Loaded \n \nThe File Exists But It May Be Corrupted: {hand_landmarker_path}")
+    cam_vis.release_camera(cam) #the camera was already opened, so it should be closed    
 
 else:
     print(f"SignLens Camera With Index: {cam_index} Was Opened Successfully \n \nPress 'q' To Exit The Camera Feed")
 
     while True:
         status, frame = cam_vis.read_frame(cam)
-        if FLIP_BEFOR_DETECT:
-            flipped_frame = cam_vis.flip_frame(frame)
-        else: flipped_frame = frame
+
         
         if not status:
             print(f"SignLens Camera Could Not Read Frame (Lost Connection) \n \nPlease Check Your Camera Index: {cam_index} \n \nOr Check If Your Camera Is Being Used By Another Application")
@@ -51,10 +50,14 @@ else:
             
         else:
             window_name = "SignLens Camera Feed"
-            #flipped_frame = cam_vis.flip_frame(frame)
             timestamp_ms = frame_num * 33
 
-            hands = cam_vis.detect_hands(hand_landmarker, flipped_frame, timestamp_ms) 
+            hands = cam_vis.detect_hands(hand_landmarker, frame, timestamp_ms) #this is measured on the UNFLIPPED FRAME
+
+            if FLIP_THE_FRAME_FOR_DISPLAY:
+                flipped_frame = cam_vis.flip_frame(frame)
+            else: 
+                flipped_frame = frame
 
             height, width = flipped_frame.shape[:2] #getting the height and width of the frame through numpy tuple (height, width, channel)
 
@@ -62,6 +65,9 @@ else:
                 points, label, score = hands[i]
 
                 for x, y, z in points:
+                    if FLIP_THE_FRAME_FOR_DISPLAY:
+                        x = 1 - x #so that the points measured on the unflipped frame displays correctly now, x is from 0 to 1
+
                     center_coordinates = int(x * width), int(y * height)
 
                     point_circle = cv.circle(
@@ -82,8 +88,6 @@ else:
                         2 #LINE THICKNESS IN PX
                         )
 
-                    if frame_num % 30 == 0: # print the wrist coordinates every second
-                        print(f"{label} Hand, Wrist Coordinates: {points[0]}")
             
             
             cv.imshow(window_name, flipped_frame)
