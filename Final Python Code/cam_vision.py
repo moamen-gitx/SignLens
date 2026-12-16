@@ -6,6 +6,7 @@ import os
 os.environ["GLOG_minloglevel"] = "3" #hides MediaPipe's C++ log text (idk how)
 
 import mediapipe as mp
+import math
 
 
 
@@ -54,7 +55,51 @@ def release_camera(cam): #releases the camera when done, else returns False not 
 
 
 
+##############################################
 ############################################## MediaPipe
+##############################################
+
+
+MAX_TOTAL_BEND = 270.0 #عملتها عنا عشان كل شوية انزل اعدلها
+
+#Defining Hand Landmarks and Indexes:
+WRIST = 0 ; THUMB_CMC = 1 ; THUMB_MCP = 2 ; THUMB_IP = 3 ; THUMB_TIP = 4 ; INDEX_FINGER_MCP = 5
+INDEX_FINGER_PIP = 6 ; INDEX_FINGER_DIP = 7 ; INDEX_FINGER_TIP = 8 ; MIDDLE_FINGER_MCP = 9
+MIDDLE_FINGER_PIP = 10 ; MIDDLE_FINGER_DIP = 11 ; MIDDLE_FINGER_TIP = 12 ; RING_FINGER_MCP = 13
+RING_FINGER_PIP = 14 ; RING_FINGER_DIP = 15 ; RING_FINGER_TIP = 16 ; PINKY_MCP = 17
+PINKY_PIP = 18 ; PINKY_DIP = 19 ; PINKY_TIP = 20
+#https://developers.google.com/static/edge/mediapipe/images/solutions/diagrams/hand_landmarks.svg
+
+
+
+FINGER_CHAINS = {
+    "Thumb" : (0, 1, 2, 3, 4),
+    "Index" : (0, 5, 6, 7, 8),
+    "Middle" : (0, 9, 10, 11, 12),
+    "Ring": (0, 13, 14, 15, 16),
+    "Pinky": (0, 17, 18, 19, 20)
+}
+
+
+
+TIP_PAIRS = [(4, 8),
+            (4, 12),
+            (4, 16),
+            (4, 20),
+            (8, 12),
+            (12, 16),
+            (16, 20)
+            ] #thumb tip with each fingertip, then each pair of neighbour fingertips (landmark indices)
+
+
+
+FEATURE_NAMES = [ #the names of the features in the EXACT order extract_features returns them
+    "thumb_curl", "index_curl", "middle_curl", "ring_curl", "pinky_curl",
+    "thumb_index_gap", "thumb_middle_gap", "thumb_ring_gap", "thumb_pinky_gap",
+    "index_middle_gap", "middle_ring_gap", "ring_pinky_gap",
+    "palm_dir_x", "palm_dir_y", "palm_dir_z"
+]
+
 
 
 
@@ -135,3 +180,138 @@ def detect_hands(hand_landmarker, frame, timestamp_ms):
         hands.append((points_tuples, label, score))
 
     return hands
+
+
+
+# tell now, the prgram reads hands, but can't decide a hand to read the signs from, which forces us to choose a single
+# hand that will preform the signs and the program will read from it.
+
+
+def detect_right_hand(hands, right_hand_label, min_label_score):
+    best_points_tuple = []
+    best_score = 0.0
+
+    for points, label, score in hands:
+        if label == right_hand_label and score >= min_label_score and float(score) > float(best_score):
+            best_score = score
+            best_points_tuple = points
+
+    
+    return best_points_tuple
+
+
+
+def compute_hand_size(points, width, height):
+    if len(points) <= MIDDLE_FINGER_MCP: #9
+        return False
+
+    wrist_x, wrist_y, wrist_z = points[WRIST]
+    middleMCP_x, middleMCP_y, middleMCP_z = points[MIDDLE_FINGER_MCP]
+
+    dx = (middleMCP_x - wrist_x) * width
+    dy = (middleMCP_y - wrist_y)* height
+    dz = (middleMCP_z - wrist_z) * width  #Mediapipe for some reason calculates depth by width
+
+    hand_size = math.sqrt(dx**2 + dy**2 + dz**2)
+
+    return hand_size
+
+
+
+# for a classtifer to work correctly, points coordinates should be the same wherever the hand is in reallife,
+# as showing the camera an opened hand at the top left will always show differente coordinates from the same 
+# opened hand in the bottom right, which won't allow the classtifer to compute the distances from the wrist
+# easily, so we need to make the wrist points as the orign.
+
+
+def normalize_landmarks(points, width, height): 
+    #here we should translate the origin into the wrist points tuple and scale the whole camera to the hand size computed.
+    
+    hand_size = compute_hand_size(points, width, height)
+
+    if hand_size is False:
+        return []   #so it won't crash when divid by zero
+
+
+    wrist_x, wrist_y, wrist_z = points[WRIST]
+
+    normalized_points = []
+
+    for x, y, z, in points:
+        normalized_x = ((x - wrist_x) * width) / hand_size
+        normalized_y = ((y - wrist_y) * height) / hand_size
+        normalized_z = ((z - wrist_z) * width) / hand_size
+
+        normalized_points.append((normalized_x, normalized_y, normalized_z))
+
+    return normalized_points
+
+
+
+def compute_distance(a, b):
+    distance = math.sqrt((a[0] - b[0])**2 + (a[1] - b[1])**2 + (a[2] - b[2])**2)
+    return distance
+
+
+
+def compute_angle(a, b, c):
+
+    vec_ba = [(a[0] - b[0]), (a[1] - b[1]), (a[2] - b[2])]
+    vec_bc = [(c[0] - b[0]), (c[1] - b[1]), (c[2] - b[2])]
+
+    length_ba = compute_distance(a, b)
+    length_bc = compute_distance(c, b)
+
+    if length_ba == 0 or length_bc == 0:
+        angle = 180.0
+        return angle
+
+    cos_angle = ((a[0] - b[0]) * (c[0] - b[0]) + (a[1] - b[1]) * (c[1] - b[1]) + (a[2] - b[2]) * (c[2] - b[2])) / (length_bc * length_ba)
+    cos_angle = max(-1.0, min(1.0, cos_angle))
+    # so the cosine is not above 1 or below -1
+
+    angle = math.degrees(math.acos(cos_angle))
+
+    return angle
+
+
+
+def compute_finger_curl(points, finger_name):
+
+    if finger_name not in FINGER_CHAINS or len(points) != 21:
+        return 0.0
+
+    chain = FINGER_CHAINS[finger_name] # = (0, 1, 2, 3, 4)
+    total_bend = 0.0
+
+    for joint in range(1, 4): #it loops 3 times as each finger_chain contains 3 joints
+        angle = compute_angle(points[chain[joint - 1]], points[chain[joint]], points[chain[joint + 1]])
+        # chain[joint] calls the number of the joint in the finger chain, which when used inside points[] gives its coordinates
+
+        total_bend += (180.0 - angle)
+
+    bend_score = total_bend / MAX_TOTAL_BEND #MAXUMUM POSSIBLE BEND
+    bend_score = max(-1.0, min(1.0, bend_score))
+
+    return bend_score
+
+
+
+def extract_features(points): #turns the 21 NORMALIZED points into the list of numbers the recognizer uses (same order as FEATURE_NAMES), returns an empty list if the points are invalid
+    if len(points) != 21:
+        return []
+
+    features = []
+
+    for finger_name in FINGER_CHAINS: #5 curl values (a dictionary loop gives its keys in the order they were written)
+        features.append(compute_finger_curl(points, finger_name))
+
+    for first_tip, second_tip in TIP_PAIRS: #7 fingertip distances
+        features.append(compute_distance(points[first_tip], points[second_tip]))
+
+    palm_x, palm_y, palm_z = points[MIDDLE_FINGER_MCP] #after normalization this point is the wrist->middle knuckle vector with length 1, so it is the direction the hand points
+    features.append(palm_x)
+    features.append(palm_y)
+    features.append(palm_z)
+
+    return features
