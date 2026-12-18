@@ -101,7 +101,9 @@ PALM_LINES = [(0, 1),
             (5, 9),
             (9, 13),
             (13, 17),
-            (0, 17)
+            (0, 17),
+            (0, 9),
+            (0, 13)
             ]
 
 
@@ -262,7 +264,7 @@ def normalize_landmarks(points, width, height):
     
     hand_size = compute_hand_size(points, width, height)
 
-    if hand_size is False:
+    if not hand_size:
         return []   #so it won't crash when divid by zero
 
 
@@ -324,7 +326,7 @@ def compute_finger_curl(points, finger_name):
         total_bend += (180.0 - angle)
 
     bend_score = total_bend / MAX_TOTAL_BEND #MAXUMUM POSSIBLE BEND
-    bend_score = max(-1.0, min(1.0, bend_score))
+    bend_score = max(0.0, min(1.0, bend_score))
 
     return bend_score
 
@@ -351,7 +353,8 @@ def extract_features(points): #turns the 21 NORMALIZED points into the list of n
 
 
 def landmarks_to_pixels(joint_points, width, height, is_flipped):
-
+    #this is because the landmarks points are coordinates relative to the wrist point, not showing its read coordinates on the frame,
+    #and to draw lines or points we need frame coordinates.
     x, y = joint_points[0], joint_points[1]
 
     if is_flipped:
@@ -397,3 +400,55 @@ def draw_hand_sekelton(frame, points, label_text, is_flipped, active):
 
 
     return frame
+
+
+
+#i realized that the camera footage will be used in multiple senarios, for example in translating and also in recording new sign,
+# so i need the processed frame found in SignLens.py to be a function to be able to use in in multiple windows.
+
+
+def process_all_frame(frame, Video_State):
+    timestamp_ms = Video_State["frame_num"] * 33
+    Video_State["frame_num"] += 1
+    hands = detect_hands(Video_State["hand_landmarker"], frame, timestamp_ms)
+
+    if Video_State["flip_frame_for_display"]:
+        flipped_frame = flip_frame(frame)
+    else:
+        flipped_frame = frame
+
+
+    height, width = frame.shape[:2]
+
+
+    right_hand_points = detect_right_hand(hands, Video_State["right_hand_label"], Video_State["min_label_score"])
+    right_hand_size = compute_hand_size(right_hand_points, width, height)
+    normalized_points = normalize_landmarks(right_hand_points, width, height)
+    features = extract_features(normalized_points)
+
+
+    for i in range(len(hands)):
+        points, label, score = hands[i]
+        active = True
+
+        if points is right_hand_points:
+            label_text = f"{label} Hand, ({score: .2f})"
+        
+        else: 
+            label_text = f"{label} Hand (Ignored)"
+            active = False
+
+        draw_hand_sekelton(flipped_frame, points, label_text, Video_State["flip_frame_for_display"], active)
+
+    
+    processed_frame = {
+        "flipped_frame": flipped_frame,
+        "hands": hands,
+        "right_hand_points": right_hand_points,
+        "right_hand_size": right_hand_size,
+        "normalized_points": normalized_points,
+        "hand_features": features
+    }
+
+    return processed_frame
+    
