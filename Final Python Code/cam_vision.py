@@ -374,13 +374,13 @@ def draw_hand_sekelton(frame, points, label_text, is_flipped, active):
     height, width = frame.shape[:2]
 
     if active:
-        LINES_COLOR = (167, 94, 82) #in BGR
-        DOTS_COLOR = (73, 195, 255)
-        LABEL_COLOR = (57, 28, 213)
+        LINES_COLOR = (180, 130, 70)   # in BGR
+        DOTS_COLOR = (255, 200, 110)
+        LABEL_COLOR = (255, 215, 145)
     else:
-        LINES_COLOR = (44, 44, 44)
-        DOTS_COLOR = (56, 91, 236)
-        LABEL_COLOR = (57, 28, 213)
+        LINES_COLOR = (85, 85, 85)
+        DOTS_COLOR = (130, 130, 130)
+        LABEL_COLOR = (165, 165, 165)
 
 
     for first_pt, second_pt in ALL_HAND_LINES:
