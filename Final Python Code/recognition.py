@@ -9,27 +9,25 @@ def euclidean_distance(P1, P2):
     return distance
 
 def classify_shape_knn(features, dataset, k, max_distance, min_margin):
-    if not dataset :
-        return ("Unknown", 0.0)
+    if not dataset:
+        return ("UNKNOWN", 0.0)
     distances = []
-    
     for label, samples in dataset.items():
         for sample in samples:
             dist = euclidean_distance(features, sample)
             distances.append((dist, label))
     
     if not distances:
-        return ("Unknown", 0.0)
+        return ("UNKNOWN", 0.0)
     sorted_distances = sorted(distances, key=lambda item: item[0])
     nearest = sorted_distances[:k]
     closest_dist = nearest[0][0]
-    
     if closest_dist > max_distance:
-        return ("Unknown", 0.0)
+        return ("UNKNOWN", 0.0)
     votes = {}
-    
     for dist, label in nearest:
         votes[label] = votes.get(label, 0) + 1
+        
     ranked_votes = sorted(votes.items(), key=lambda item: item[1], reverse=True)
     best_label, best_count = ranked_votes[0]
     confidence = best_count / len(nearest)
@@ -38,11 +36,11 @@ def classify_shape_knn(features, dataset, k, max_distance, min_margin):
         second_best_count = ranked_votes[1][1]
         margin = confidence - (second_best_count / len(nearest))
         if margin < min_margin:
-            return ("Uncertain", confidence)
+            return ("UNCERTAIN", confidence)
     
     return (best_label, confidence)
 
-def updete_vote_window(window, label, max_len):
+def update_vote_window(window, label, max_len):
     window.append(label)
     if len(window) > max_len:
         window.pop(0)
@@ -68,7 +66,7 @@ def get_stable_word(window, min_ratio):
     return None
 
 def apply_cooldown(word, last_word, last_time, now, cooldown_s):
-    if word is None :
+    if word is None:
         return (False, last_time)
     
     if word != last_word or (now - last_time) >= cooldown_s:
@@ -77,3 +75,12 @@ def apply_cooldown(word, last_word, last_time, now, cooldown_s):
 
 def build_sentence_text(words):
     return " ".join(words)
+
+def append_word_to_sentence(words, word,max_words=10):
+    """
+    
+    """
+    words.append(word)
+    while len(words) > max_words: #لو عدينا الحد للكلمات هيحذف ب اول حاجه اتكتبت خالص
+        words.pop(0)
+    return words

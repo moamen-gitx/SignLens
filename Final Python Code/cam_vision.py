@@ -72,33 +72,66 @@ PINKY_PIP = 18 ; PINKY_DIP = 19 ; PINKY_TIP = 20
 
 
 
+#Defining Finger Chain pints:
 FINGER_CHAINS = {
-    "Thumb" : (0, 1, 2, 3, 4),
-    "Index" : (0, 5, 6, 7, 8),
-    "Middle" : (0, 9, 10, 11, 12),
-    "Ring": (0, 13, 14, 15, 16),
-    "Pinky": (0, 17, 18, 19, 20)
-}
+                "Thumb" : (0, 1, 2, 3, 4),
+                "Index" : (0, 5, 6, 7, 8),
+                "Middle" : (0, 9, 10, 11, 12),
+                "Ring": (0, 13, 14, 15, 16),
+                "Pinky": (0, 17, 18, 19, 20)
+                }
 
 
 
-TIP_PAIRS = [(4, 8),
-            (4, 12),
-            (4, 16),
-            (4, 20),
-            (8, 12),
-            (12, 16),
-            (16, 20)
+#Defining Finger Tips Points:
+TIP_PAIRS = [(4, 8), #thumb-index
+            (4, 12), #thumb-middle
+            (4, 16), #thumb-ring
+            (4, 20), #thumb-pinky
+            (8, 12), #index-middle
+            (12, 16), #middle-ring
+            (16, 20) #ring-pinky
             ] #thumb tip with each fingertip, then each pair of neighbour fingertips (landmark indices)
 
 
 
+#Defining Palm Lines:
+PALM_LINES = [(0, 1),
+            (0, 5),
+            (5, 9),
+            (9, 13),
+            (13, 17),
+            (0, 17)
+            ]
+
+
+ALL_HAND_LINES = list(PALM_LINES)
+for chain in FINGER_CHAINS.values():
+    for i in range(1, 4):
+        ALL_HAND_LINES.append((chain[i], chain[i+1]))
+#(0, 1), (0, 5), (5, 9), (9, 13), (13, (5, 6), (6, 7), (7, 8), (9, 10), (10, 1 16), (17, 18), (18, 19), (19, 20)
+
+
+
 FEATURE_NAMES = [ #the names of the features in the EXACT order extract_features returns them
-    "thumb_curl", "index_curl", "middle_curl", "ring_curl", "pinky_curl",
-    "thumb_index_gap", "thumb_middle_gap", "thumb_ring_gap", "thumb_pinky_gap",
-    "index_middle_gap", "middle_ring_gap", "ring_pinky_gap",
-    "palm_dir_x", "palm_dir_y", "palm_dir_z"
-]
+                "Thumb Curl",
+                "Index Curl",
+                "Middle Curl",
+                "Ring Curl",
+                "Pinky Curl",
+                "Thumb Index Gap",
+                "Thumb Middle Gap",
+                "Thumb Ring Gap",
+                "Thumb Pinky Gap",
+                "Index Middle Gap",
+                "Middle Ring Gap",
+                "Ring Pinky Gap",
+                "Palm Dir-x",
+                "Palm Dir-y",
+                "Palm Dir-z",
+                ]
+
+
 
 
 
@@ -315,3 +348,52 @@ def extract_features(points): #turns the 21 NORMALIZED points into the list of n
     features.append(palm_z)
 
     return features
+
+
+def landmarks_to_pixels(joint_points, width, height, is_flipped):
+
+    x, y = joint_points[0], joint_points[1]
+
+    if is_flipped:
+            x = 1 - x
+
+    px = int(x * width)
+    py = int(y * height)
+
+    return px, py
+
+
+
+def draw_hand_sekelton(frame, points, label_text, is_flipped, active):
+    if len(points) != 21:
+        return frame
+
+    height, width = frame.shape[:2]
+
+    if active:
+        LINES_COLOR = (167, 94, 82) #in BGR
+        DOTS_COLOR = (73, 195, 255)
+        LABEL_COLOR = (57, 28, 213)
+    else:
+        LINES_COLOR = (44, 44, 44)
+        DOTS_COLOR = (56, 91, 236)
+        LABEL_COLOR = (57, 28, 213)
+
+
+    for first_pt, second_pt in ALL_HAND_LINES:
+        point_start = landmarks_to_pixels(points[first_pt], width, height, is_flipped)
+        point_end = landmarks_to_pixels(points[second_pt], width, height, is_flipped)
+
+        cv.line(frame, point_start, point_end, LINES_COLOR, 2)
+
+    for dot in points:
+        center_coordinates = landmarks_to_pixels(dot, width, height, is_flipped)
+        cv.circle(frame, center_coordinates, 5, DOTS_COLOR, -1)
+
+
+    wrist_x, wrist_y = landmarks_to_pixels(points[WRIST], width, height, is_flipped)
+    label_x, label_y = (wrist_x - 40), (wrist_y + 35)
+    cv.putText(frame, label_text, (label_x, label_y), cv.FONT_HERSHEY_SIMPLEX, 0.7, LABEL_COLOR, 2)
+
+
+    return frame
