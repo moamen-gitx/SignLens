@@ -301,7 +301,7 @@ def compute_angle(a, b, c):
         angle = 180.0
         return angle
 
-    cos_angle = ((a[0] - b[0]) * (c[0] - b[0]) + (a[1] - b[1]) * (c[1] - b[1]) + (a[2] - b[2]) * (c[2] - b[2])) / (length_bc * length_ba)
+    cos_angle = (vec_ba[0] * vec_bc[0] + vec_ba[1] * vec_bc[1] + vec_ba[2] * vec_bc[2] / (length_bc * length_ba))
     cos_angle = max(-1.0, min(1.0, cos_angle))
     # so the cosine is not above 1 or below -1
 
@@ -395,7 +395,7 @@ def draw_hand_sekelton(frame, points, label_text, is_flipped, active):
 
 
     wrist_x, wrist_y = landmarks_to_pixels(points[WRIST], width, height, is_flipped)
-    label_x, label_y = (wrist_x - 40), (wrist_y + 35)
+    label_x, label_y = (wrist_x - 75), (wrist_y + 35)
     cv.putText(frame, label_text, (label_x, label_y), cv.FONT_HERSHEY_SIMPLEX, 0.7, LABEL_COLOR, 2)
 
 
