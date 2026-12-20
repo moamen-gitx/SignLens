@@ -6,8 +6,9 @@
 #cam_vision.py contains functions related to camera vision, such as opening the camera, reading frames, flipping frames, and releasing the camera.
 
 import cv2 as cv
-import cam_vision as cam_vis
 import numpy as np
+import cam_vision as cam_vis
+import dataset as dtst
 
 
 cam_index = 0  #my laptop default camera index
@@ -34,6 +35,23 @@ Video_State = {
     "frame_num": 0
 }
 
+
+DATASET_FILE = "Sign_Dataset.json"
+SAMPLES_PER_BURST = 30 #how many samples one press of 'r' records
+FRAMES_BETWEEN_SAMPLES = 3 #one sample every 3 frames, so the samples are a little different from each other
+MIN_SAMPLES_PER_SHAPE = 50
+
+dataset, load_message = dtst.load_dataset(DATASET_FILE)
+print(load_message)
+
+report = dtst.validate_dataset(dataset, MIN_SAMPLES_PER_SHAPE)
+print(f"Samples Per Shape: {report['counts']}")
+for warning in report["warnings"]:
+    print(warning)
+
+selected_index = 0 #the shape that is currently being recorded (index in SHAPE_LABELS)
+burst_samples_left = 0
+frames_since_sample = 0
 
 
 if cam is False:
@@ -65,6 +83,32 @@ else:
             hand_features = processed_frame["hand_features"]
             normalized_points = processed_frame["normalized_points"]
 
+            selected_label = dtst.SHAPE_LABELS[selected_index]
+
+            if burst_samples_left > 0 and hand_features: #a sample is saved only while the right hand is visible
+                frames_since_sample += 1
+
+                if frames_since_sample >= FRAMES_BETWEEN_SAMPLES:
+                    ok, message = dtst.add_sample(dataset, selected_label, hand_features)
+                    if not ok:
+                        print(f"Sample Was Not Saved: {message}")
+
+                    burst_samples_left -= 1
+                    frames_since_sample = 0
+
+                    if burst_samples_left == 0: #the burst is finished, so the file is saved
+                        dtst.save_dataset(dataset, DATASET_FILE)
+                        print(f"Burst Finished, {selected_label} Now Has {len(dataset[selected_label])} Samples")
+
+            status_text = f"Shape {selected_index + 1}: {selected_label} ({len(dataset[selected_label])} samples)"
+            if burst_samples_left > 0:
+                status_text += f"   RECORDING, {burst_samples_left} left"
+
+            frame_height = processed_frame["flipped_frame"].shape[0]
+            cv.putText(processed_frame["flipped_frame"], status_text, (10, 30), cv.FONT_HERSHEY_SIMPLEX, 0.7, (255, 215, 145), 2)
+            cv.putText(processed_frame["flipped_frame"], "1-6 shape | r record | x clear shape | s save | q quit", (10, frame_height - 15), cv.FONT_HERSHEY_SIMPLEX, 0.55, (165, 165, 165), 1)
+
+
 
             if Video_State["frame_num"] % 30 == 0 and hand_features: # print the right hand's data every second
                 print("------- Right Hand Properties -------")
@@ -79,12 +123,32 @@ else:
 
 
             cv.imshow(window_name, processed_frame["flipped_frame"])
-            if cv.waitKey(1) & 0xFF == ord('q'):
+            key = cv.waitKey(1) & 0xFF
+
+            if key == ord('q'):
                 print("Exiting SignLens Camera Feed")
                 break
 
+            elif key == ord('r'): #starts recording a burst of samples of the selected shape
+                burst_samples_left = SAMPLES_PER_BURST
+                frames_since_sample = 0
+
+            elif key == ord('x'): #deletes all the samples of the selected shape so it can be recorded again
+                dataset[selected_label] = []
+                print(f"Cleared All Samples Of {selected_label}")
+
+            elif key == ord('s'):
+                if dtst.save_dataset(dataset, DATASET_FILE):
+                    print("Dataset Saved")
+                else:
+                    print("Dataset Could Not Be Saved")
+
+            elif ord('1') <= key < ord('1') + len(dtst.SHAPE_LABELS): #keys 1 to 6 select the shape
+                selected_index = key - ord('1')
+                burst_samples_left = 0 #changing the shape stops a running burst, so no samples go to the wrong label
 
 
+    dtst.save_dataset(dataset, DATASET_FILE)
     hand_landmarker.close()
     cam_vis.release_camera(cam)
     cv.destroyAllWindows()
