@@ -1,0 +1,7 @@
+*.rar
+SignLensPython Code.rar
+
+__pycache__/
+*.pyc
+*.tmp
+User_Database.txt

@@ -301,7 +301,7 @@ def compute_angle(a, b, c):
         angle = 180.0
         return angle
 
-    cos_angle = (vec_ba[0] * vec_bc[0] + vec_ba[1] * vec_bc[1] + vec_ba[2] * vec_bc[2] / (length_bc * length_ba))
+    cos_angle = (vec_ba[0] * vec_bc[0] + vec_ba[1] * vec_bc[1] + vec_ba[2] * vec_bc[2]) / (length_bc * length_ba)
     cos_angle = max(-1.0, min(1.0, cos_angle))
     # so the cosine is not above 1 or below -1
 
