@@ -22,13 +22,13 @@ def create_empty_dataset():
 
 def add_sample(dataset, label, features):
     if label not in SHAPE_LABELS:     #لو الاسم مش موجود في القائمه بتاعه الكلمات هيرجع القائمه زي ما هي
-        return (False, f"Unknown shape label: {label}")
+        return (False, f"Unknown Shape Label: {label}")
     
     if not isinstance(features, list) or len(features) != FEATURE_COUNT: #لو الطول مش 15 هيترفض
-        return (False, f"A sample needs exactly {FEATURE_COUNT} features")
+        return (False, f"A Sample Needs Exactly {FEATURE_COUNT} Features")
     for value in features:
         if not isinstance(value, (int, float)):
-            return (False, "Every feature must be a number")
+            return (False, "Every Feature Must Be a Number")
     dataset.setdefault(label, []).append([round(value, 4) for value in features])
     #من غير setdefault كان أول عيّنة لأي إشارة هتطلّع KeyError
     return (True, "ok")

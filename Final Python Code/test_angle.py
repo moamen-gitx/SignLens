@@ -47,7 +47,8 @@ for chain in FINGER_CHAINS.values():
 
 print(ALL_HAND_LINES)
 
-
+x = [0.909, 0.8524, 0.8534, 0.8709, 0.9064, 0.9855, 1.2654, 1.3205, 1.4613, 0.3285, 0.2423, 0.4422, 0.1496, -0.9853, -0.0826]
+print(f"lengthhhhhh: {len(x)}")
 
 
 
