@@ -1,73 +1,77 @@
-#motion.py contains the functions that track how the right hand moves during the last second, they separate the signs that have the same hand shape (HELLO and THANK U)
+"""Motion functions: keep a short history of the hand and turn it into numbers.
 
-import cam_vision as cam_vis
+compute_motion_features returns the dictionary that recognition.decide_sign reads:
+{"dx", "dy", "dz", "reversals", "gap_change"}.
+All distances are measured in hand sizes, so they do not depend on how far the
+hand is from the camera.
+"""
+from collections import deque
 
+HISTORY_LENGTH = 30      # about one second of frames
+MIN_FRAMES = 5           # with fewer frames than this, motion is reported as zero
+NOISE_STEP = 0.03        # a change smaller than this between two frames is shaking, not motion
+GAP_FEATURE_INDEX = 6    # "Thumb Middle Gap" in cam_vision.FEATURE_NAMES. In the recorded
+                         # dataset it is about 1.3 for NO_OPEN and 0.45 for NO_CLOSED, while
+                         # "Thumb Index Gap" stays near 0.95 in both, so index 6 is the one that moves.
 
-THUMB_INDEX_GAP = cam_vis.FEATURE_NAMES.index("Thumb Index Gap") #where the gap between the thumb and the index finger is in the features list
-THUMB_MIDDLE_GAP = cam_vis.FEATURE_NAMES.index("Thumb Middle Gap")
-MIN_HISTORY = 10 #the motion is measured only after this many frames, before that the hand is treated as still
-REVERSAL_MIN_MOVE = 0.1 #a direction change only counts if the hand moved at least this much (in hand sizes), so small shaking is ignored
-
-
-
-def update_motion_history(history, right_hand_points, hand_features, hand_size, width, height, max_len):
-    if not right_hand_points or not hand_features or not hand_size: #no right hand in the frame, so the old motion is forgotten
-        return []
-
-    knuckle_x, knuckle_y, knuckle_z = right_hand_points[cam_vis.MIDDLE_FINGER_MCP] #the middle knuckle moves with the wrist and also when the fist nods
-    gap = (hand_features[THUMB_INDEX_GAP] + hand_features[THUMB_MIDDLE_GAP]) / 2
-
-    history.append((knuckle_x * width, knuckle_y * height, hand_size, gap)) #position in pixels, hand size in pixels, thumb gap
-    if len(history) > max_len:
-        history.pop(0)
-    return history
+EMPTY_MOTION = {"dx": 0.0, "dy": 0.0, "dz": 0.0, "reversals": 0, "gap_change": 0.0}
 
 
+def new_motion_history():
+    return deque(maxlen=HISTORY_LENGTH)
 
-def count_reversals(values, min_move):
+
+def update_motion_history(history, right_hand_points, hand_size, features, width, height):
+    """Add one small dictionary for this frame. The history is cleared
+    when the hand disappears, so old motion never mixes with new motion."""
+    if not right_hand_points or not hand_size or not features:
+        history.clear()
+        return
+
+    wrist = right_hand_points[0]
+    history.append({
+        "x": wrist[0] * width / hand_size,
+        "y": wrist[1] * height / hand_size,
+        "size": hand_size,  # a bigger hand on screen means it moved toward the camera
+        "gap": features[GAP_FEATURE_INDEX],
+    })
+
+
+def count_reversals(values):
+    """Count how many times the direction of a list of numbers flips."""
     reversals = 0
-    direction = 0 #1 = the values are going up, -1 = going down, 0 = not moving yet
-    extreme = values[0] #the highest (or lowest) value reached in the current direction
-
-    for value in values[1:]:
-        if direction == 0:
-            if abs(value - extreme) >= min_move:
-                direction = 1 if value > extreme else -1
-                extreme = value
-        elif direction == 1:
-            if value > extreme:
-                extreme = value
-            elif extreme - value >= min_move:
-                reversals += 1
-                direction = -1
-                extreme = value
-        else:
-            if value < extreme:
-                extreme = value
-            elif value - extreme >= min_move:
-                reversals += 1
-                direction = 1
-                extreme = value
-
+    direction = 0
+    for i in range(1, len(values)):
+        step = values[i] - values[i - 1]
+        if abs(step) < NOISE_STEP:
+            continue
+        new_direction = 1 if step > 0 else -1
+        if direction != 0 and new_direction != direction:
+            reversals += 1
+        direction = new_direction
     return reversals
 
 
+def compute_motion_features(history):
+    """Turn the history into the numbers decide_sign needs."""
+    if len(history) < MIN_FRAMES:
+        return dict(EMPTY_MOTION)
 
-def compute_motion_features(history): #all the distances are divided by the hand size at the start, so the numbers do not depend on how far the hand is from the camera
-    motion = {"dx": 0.0, "dy": 0.0, "dz": 0.0, "reversals": 0, "gap_change": 0.0}
+    xs = []
+    ys = []
+    sizes = []
+    gaps = []
+    for entry in history:
+        xs.append(entry["x"])
+        ys.append(entry["y"])
+        sizes.append(entry["size"])
+        gaps.append(entry["gap"])
 
-    if len(history) < MIN_HISTORY:
-        return motion
-
-    first_size = history[0][2]
-    xs = [item[0] / first_size for item in history]
-    ys = [item[1] / first_size for item in history]
-    gaps = [item[3] for item in history]
-
-    motion["dx"] = max(xs) - min(xs) #how far the hand moved sideways
-    motion["dy"] = ys[-1] - ys[0] #positive = the hand moved down
-    motion["dz"] = (history[-1][2] - first_size) / first_size #positive = the hand got bigger = it moved toward the camera
-    motion["reversals"] = count_reversals(ys, REVERSAL_MIN_MOVE) #how many times the hand changed its up/down direction (nodding)
-    motion["gap_change"] = max(gaps) - min(gaps) #how much the thumb gap opened and closed
-
-    return motion
+    average_size = sum(sizes) / len(sizes)
+    return {
+        "dx": max(xs) - min(xs),                      # side to side range (waving)
+        "dy": ys[-1] - ys[0],                         # positive = moved down
+        "dz": (sizes[-1] - sizes[0]) / average_size,  # positive = moved toward the camera
+        "reversals": count_reversals(ys),             # up and down changes (nodding)
+        "gap_change": max(gaps) - min(gaps),          # how much the thumb-middle gap changed
+    }

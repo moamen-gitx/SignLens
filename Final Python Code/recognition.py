@@ -71,7 +71,7 @@ def decide_sign(shape_label, motion, rules): # أسأل مؤمن هشوفه هي
     gap_change = motion.get("gap_change", 0.0)  #تغير فجوه في الحركه
     total_move = math.sqrt(dx**2 + dy**2 + dz**2)  #المسافه الكليه للحركه
     
-    if shape_label == "I_LOVE_U" and total_move < r["still_max"]:
+    if shape_label == "I_LOVE_U" and reversals >= r["reversals_min"]:
         return "I LOVE U"
     if shape_label == "FIST" and reversals >= r["reversals_min"]:
         return "YES"

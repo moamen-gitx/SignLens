@@ -451,4 +451,3 @@ def process_all_frame(frame, Video_State):
     }
 
     return processed_frame
-    

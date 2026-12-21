@@ -1,0 +1,51 @@
+2026-12-21 08:44:18 | No dataset file yet, starting with an empty dataset
+2026-12-21 08:44:18 | Vision not started: hand_landmarker.task was not found. Download it from:
+https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task
+2026-12-21 08:44:18 | Session started: omar
+2026-12-21 08:46:39 | No dataset file yet, starting with an empty dataset
+2026-12-21 08:46:44 | Vision not started: The hand landmarker could not be loaded. The file may be corrupted.
+2026-12-21 08:46:44 | Session started: omar
+2026-12-21 08:51:50 | No dataset file yet, starting with an empty dataset
+2026-12-21 08:51:51 | Session started: omar
+2026-12-21 08:52:34 | Program closed
+2026-12-21 08:52:56 | Dataset loaded
+2026-12-21 08:52:57 | Session started: omar
+2026-12-21 08:53:22 | Program closed
+2026-12-21 08:57:06 | Dataset loaded
+2026-12-21 08:57:07 | Session started: om
+2026-12-21 08:57:53 | Program closed
+2026-12-21 09:00:20 | Dataset loaded
+2026-12-21 09:00:21 | Session started: omar
+2026-12-21 09:04:17 | Program closed
+2026-12-21 09:34:17 | Dataset loaded
+2026-12-21 09:34:18 | Session started: omar
+2026-12-21 09:35:37 | Program closed
+2026-12-21 14:24:28 | Dataset loaded
+2026-12-21 14:24:30 | Session started: abdo
+2026-12-21 14:26:29 | Program closed
+2026-12-21 14:26:42 | Dataset loaded
+2026-12-21 14:26:43 | Session started: amorr
+2026-12-21 14:37:50 | Program closed
+2026-12-21 14:39:08 | Dataset loaded
+2026-12-21 14:39:09 | Session started: moa
+2026-12-21 14:45:15 | Dataset loaded
+2026-12-21 14:45:16 | Session started: omarooo
+2026-12-21 14:45:59 | Program closed
+2026-12-21 14:48:46 | Dataset loaded
+2026-12-21 14:48:47 | Session started: yuossef
+2026-12-21 14:51:26 | Program closed
+2026-12-21 15:09:13 | Dataset loaded
+2026-12-21 15:09:14 | Session started: zaynap
+2026-12-21 15:17:17 | Program closed
+2026-12-21 17:42:57 | Dataset loaded
+2026-12-21 17:43:15 | Session started: Moamen
+2026-12-21 17:45:18 | Program closed
+2026-12-21 17:46:33 | Dataset loaded
+2026-12-21 17:46:41 | Session started: mmm
+2026-12-21 17:49:24 | Program closed
+2026-12-21 17:50:11 | Dataset loaded
+2026-12-21 17:50:18 | Session started: lll
+2026-12-21 17:51:24 | Program closed
+2026-12-21 17:53:38 | Dataset loaded
+2026-12-21 17:53:45 | Session started: test
+2026-12-21 17:54:18 | Program closed

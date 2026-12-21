@@ -14,7 +14,7 @@ def validate_age(age_text):
 
 def save_session(name, age):
     try:
-        with open("User_Database.txt", "a") as file:
+        with open("session.txt", "a") as file:
             time_text = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
             file.write(f"{time_text} | {name} | {age}\n")
         return True
