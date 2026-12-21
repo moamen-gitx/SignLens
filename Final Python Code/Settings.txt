@@ -1,0 +1,13 @@
+#SignLens settings, one setting per line as key=value
+k=3
+max_distance=0.8
+min_margin=0.0
+vote_window_size=10
+min_vote_ratio=0.7
+cooldown_s=2.0
+still_max=0.15
+side_min=0.4
+forward_min=0.25
+down_min=0.25
+reversals_min=2
+gap_close_min=0.15
