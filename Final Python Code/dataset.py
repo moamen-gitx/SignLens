@@ -21,6 +21,7 @@ def create_empty_dataset():
 
 
 def add_sample(dataset, label, features):
+    #this function records all the 15 features of the hand over 30frams
     if label not in SHAPE_LABELS:     #لو الاسم مش موجود في القائمه بتاعه الكلمات هيرجع القائمه زي ما هي
         return (False, f"Unknown Shape Label: {label}")
     
@@ -36,6 +37,8 @@ def add_sample(dataset, label, features):
 
 
 def save_dataset(dataset, filename):
+    # here, the recorded data are saved as json file, it's a list of lists, the bigger list is the 30 frames.
+    # each frame is a list of all 15 features numbers
     """
     بكتب ال dataset في ملف بصيغه JSON 
     """

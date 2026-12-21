@@ -110,7 +110,7 @@ else:
 
 
 
-            if Video_State["frame_num"] % 30 == 0 and hand_features: # print the right hand's data every second
+            '''if Video_State["frame_num"] % 30 == 0 and hand_features: # print the right hand's data every second
                 print("------- Right Hand Properties -------")
                 print(f"Right Hand Size: {processed_frame['right_hand_size']: .1f} px")
                 print(f"Wrist: {normalized_points[0]}")
@@ -119,7 +119,7 @@ else:
                 print("------- Right Hand hand_features -------")
 
                 for k in range(len(hand_features)):
-                    print(f"{cam_vis.FEATURE_NAMES[k]}: {hand_features[k]: .2f}")
+                    print(f"{cam_vis.FEATURE_NAMES[k]}: {hand_features[k]: .2f}")'''
 
 
             cv.imshow(window_name, processed_frame["flipped_frame"])
