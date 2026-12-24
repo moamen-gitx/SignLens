@@ -1,7 +1,27 @@
-*.rar
-SignLensPython Code.rar
-
+# Python cache
 __pycache__/
-*.pyc
-*.tmp
+*.py[cod]
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Files the program writes (may contain names and ages)
+session.txt
+log.txt
+[Tt]ranscript.txt
+settings.txt
 User_Database.txt
+test_sign_dataset.json
+
+# Archives and temporary files
+*.zip
+*.rar
+*.tmp
+
+# Editor and system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
